@@ -21,6 +21,7 @@ REVIEW_JS="function wishHighlights(turns){\n const items=new Map();\n for(const 
 
 
 NOTE_LIMIT=5
+SAVED_NOTE_CAPACITY=500
 NOTE_STOP=set("a an the i my you we me is are am was were what when where which who this that these those it for of on with and or to at in do did does can could would should want wish wishes christmas get like saved save remember about please tell mention mentioned notes list".split())
 RECALL=re.compile(r"\b(?:saved|remember|remembered|save|recall|forgot|mentioned|what (?:is|was|are) (?:on )?my|what did i (?:want|wish|ask|pick|choose))\b",re.I)
 FOLLOWUP=re.compile(r"\b(?:it|that|those|them|one|ones)\b",re.I)
@@ -54,7 +55,7 @@ def relevant_notes(notes,message,recent=()):
 def read_notes(path):
     try:
         items=json.loads(path.read_text(encoding="utf-8"))
-        return [v for v in items if isinstance(v,str) and 1<=len(v)<=120 and not PRIVATE.search(v)][:24] if isinstance(items,list) else []
+        return [v for v in items if isinstance(v,str) and 1<=len(v)<=120 and not PRIVATE.search(v)][:SAVED_NOTE_CAPACITY] if isinstance(items,list) else []
     except (OSError,ValueError):
         return []
 
@@ -96,7 +97,7 @@ class MemoryPreview(pip.Personal):
     def store_highlight(self,value):
         with LOCK:
             notes=read_notes(self.server.note_path)
-            write_notes(self.server.note_path,[value,*[x for x in notes if x.casefold()!=value.casefold()]][:24])
+            write_notes(self.server.note_path,[value,*[x for x in notes if x.casefold()!=value.casefold()]][:SAVED_NOTE_CAPACITY])
 
     def handle_memory(self,message,history=()):
         match=PREFIX.match(message)
@@ -142,6 +143,18 @@ def self_test():
     assert len(relevant_notes(["a telescope "+str(i) for i in range(24)],"telescope"))==NOTE_LIMIT
     with tempfile.TemporaryDirectory() as tmp:
         path=Path(tmp)/"test.json"
+        crowded=["an aurora telescope"]+[
+            "a keepsake with "+a+b for a in "abcdefghijklmnopqrstuvwxy"
+            for b in "abcdefghijklmnopqrst"
+        ][:SAVED_NOTE_CAPACITY-1]
+        crowded_path=Path(tmp)/"capacity.json"
+        write_notes(crowded_path,crowded+["an extra book"])
+        assert read_notes(crowded_path)==crowded
+        assert relevant_notes(read_notes(crowded_path),"Did I save an aurora telescope?")==[crowded[0]]
+        with make_server(crowded_path,0) as server:
+            from types import SimpleNamespace
+            MemoryPreview.store_highlight(SimpleNamespace(server=server),"a wooden train")
+        assert read_notes(crowded_path)==["a wooden train",*crowded[:-1]]
         original=elf.ask_elf
         def mock(message,**kw):
             if "a Buttonfern plushie" in kw.get("rules",""):

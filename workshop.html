@@ -117,10 +117,16 @@ nav{padding-top:7px;padding-bottom:10px}.ticker{border-inline:none;padding-inlin
 .clock-digits span{min-width:52px}.clock-digits b{font:750 1.34rem system-ui;font-variant-numeric:tabular-nums}
 @media(max-width:440px){.christmas-clock{gap:6px 14px;padding:8px}.clock-digits span{min-width:41px}.clock-digits b{font-size:1.13rem}}
 
-.pip-dots{display:inline-flex;align-items:center;gap:4px;margin-left:7px;height:11px;vertical-align:middle}
-.pip-dots i{display:block;width:5px;height:5px;border-radius:50%;background:#ffdda3;animation:pip-dot 1.05s ease-in-out infinite}
-.pip-dots i:nth-child(2){animation-delay:.14s}.pip-dots i:nth-child(3){animation-delay:.28s}
-@keyframes pip-dot{0%,65%,100%{opacity:.36;transform:translateY(0)}30%{opacity:1;transform:translateY(-3px)}}
+#pip-typing{align-self:flex-start;min-width:88px}
+#pip-typing[hidden]{display:none}
+.pip-bulbs{display:flex;gap:8px;align-items:center;padding-top:7px;margin-top:4px;border-top:1px solid #d7ba7b}
+.pip-bulbs i{--bulb:#ff777d;position:relative;width:9px;height:13px;border-radius:42% 42% 65% 65%;background:var(--bulb);color:var(--bulb);box-shadow:0 0 8px currentColor;animation:pip-bulb 1.5s ease-in-out infinite}
+.pip-bulbs i::before{content:"";position:absolute;left:2px;top:-5px;width:5px;height:4px;border-radius:1px;background:#dbbf87}
+.pip-bulbs i:nth-child(2){--bulb:#ffcf69;animation-delay:.3s}
+.pip-bulbs i:nth-child(3){--bulb:#84efad;animation-delay:.6s}
+@keyframes pip-bulb{0%,100%{opacity:.48}25%{opacity:1}57%{opacity:.48}}
+@media(prefers-reduced-motion:reduce){.pip-bulbs i{animation:none}}
+.pip-typing-label{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 </style></head>
 <body><main class="shell">
 
@@ -314,9 +320,9 @@ nav{padding-top:7px;padding-bottom:10px}.ticker{border-inline:none;padding-inlin
 </div></section>
 <section id="chat" class="panel chat" aria-labelledby="chat-title" hidden>
 <div class="bar"><div class="avatar" aria-hidden="true">🧝</div><div><strong id="chat-title" tabindex="-1">Pip’s wish-list desk</strong><small>Workshop elf · Christmas wishes</small></div><button id="leave" class="small" type="button">Back to the door</button></div>
-<div id="thread" class="thread" role="log" aria-label="Conversation" aria-live="polite"></div>
+<div id="thread" class="thread" role="log" aria-label="Conversation" aria-live="polite"><div id="pip-typing" class="bubble" hidden><span class="who" aria-hidden="true">Pip</span><span class="pip-typing-label">Pip is typing</span><span class="pip-bulbs" aria-hidden="true"><i></i><i></i><i></i></span></div></div>
 <form id="form" class="form"><label for="wish">Tell Pip a wish</label><div class="row"><input id="wish" required maxlength="500" autocomplete="off" placeholder="I wish for a telescope…" aria-describedby="hint"><button id="send" class="primary" type="submit">Send</button></div>
-<p class="hint" id="hint">Just wishes, please. Don’t share an address, school, or other private details.</p><p id="status" role="status"><span id="pip-typing" hidden>Pip is typing<span class="pip-dots" aria-hidden="true"><i></i><i></i><i></i></span></span></p></form>
+<p class="hint" id="hint">Just wishes, please. Don’t share an address, school, or other private details.</p><p id="status" role="status"></p></form>
 </section>
 <footer class="footer post-footer"><strong>North Pole Post · Wish List Desk · North Pole</strong><span>Wishes aren’t promises. The reindeer’s nice list is still under review: somebody ate the cookies.</span></footer>
 </main>
@@ -377,14 +383,14 @@ function stopTimer(){if(interval!==null)clearInterval(interval);interval=null}
 function bubble(who,text,kind){
  const box=document.createElement('div'),tag=document.createElement('span');
  box.className='bubble'+(kind?' '+kind:'');tag.className='who';tag.textContent=who;
- box.append(tag,document.createTextNode(text));$('thread').append(box);$('thread').scrollTop=$('thread').scrollHeight;
+ box.append(tag,document.createTextNode(text));$('thread').insertBefore(box,$('pip-typing'));$('thread').scrollTop=$('thread').scrollHeight;
 }
 function returnToDoor(){
- stopTimer();generation++;pending?.abort();pending=null;$('thread').replaceChildren();
+ stopTimer();generation++;pending?.abort();pending=null;$('pip-typing').hidden=true;$('thread').replaceChildren($('pip-typing'));
  $('wish').value='';$('send').disabled=false;$('pip-typing').hidden=true;desk='desk-lobby';draft='';drawDraft();show('entrance');
 }
 function meetElf(){
- stopTimer();$('thread').replaceChildren();
+ stopTimer();$('pip-typing').hidden=true;$('thread').replaceChildren($('pip-typing'));
  bubble('Pip','Hi! I’m Pip, one of Santa’s workshop elves. I’ve got a fresh pencil and a mug of cocoa. What’s one thing you’re wishing for this Christmas?');
  if(draft){$('wish').value=draft;draft='';drawDraft()}
  show('chat');
@@ -445,7 +451,7 @@ $('form').addEventListener('submit',async e=>{
  if(!message||pending||$('chat').hidden)return;
  const current=generation, controller=new AbortController();pending=controller;
  const timeout=setTimeout(()=>controller.abort(),100000);
- send.disabled=true;wish.value='';bubble('You',message,'me');$('pip-typing').hidden=false;wish.focus();
+ send.disabled=true;wish.value='';bubble('You',message,'me');$('pip-typing').hidden=false;$('thread').scrollTop=$('thread').scrollHeight;wish.focus();
  try{
    const response=await fetch('/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({message}),signal:controller.signal,cache:'no-store'});
    const payload=await response.json();

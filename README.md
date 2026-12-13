@@ -35,7 +35,7 @@ the one-time wish highlight. No real visitor data is used in these images.
 
 | Layer | What it does |
 | --- | --- |
-| HTML, CSS, and JavaScript | Renders the workshop, countdown, typing dots, and wish highlights. Joining the desk doesn't wipe or automatically send an unfinished draft. |
+| HTML, CSS, and JavaScript | Renders the workshop, countdown, animated Christmas-bulb typing bubble, and wish highlights. Joining the desk doesn't wipe or automatically send an unfinished draft. |
 | Python HTTP server | Serves the site, checks the pairing code, and builds each model request from the current question, recent turns, and relevant notes. |
 | LM Studio | Runs the chat model locally. No cloud API is required. |
 | Local JSON | Stores approved highlights in a local JSON file outside the repo and loads them back in later chats. |
@@ -44,7 +44,8 @@ the one-time wish highlight. No real visitor data is used in these images.
 chat; that recap is not written to disk. To carry a wish or other highlight
 into a later chat, choose **Review this chat's wishes** and save selected
 items. You can also say **Remember this wish: a telescope**. These saved
-notes persist in local JSON across browser and server restarts. Pip gets
+notes persist in local JSON across browser and server restarts. The file holds
+up to 500 approved highlights; it does not store every question. Pip gets
 up to five relevant saved notes on later replies, not a transcript of your
 old chats. Matching notes come first; explicit favorites and priorities break
 ties. A broad recall question gets a short selection, and unrelated
