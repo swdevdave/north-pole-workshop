@@ -74,15 +74,26 @@ class RevisionOne(tablet.Tablet):
                 return mem.MemoryPreview.do_POST(self)
         return super().do_POST()
 
-WISH_WIRE_JS="\nconst wishWireSeen=new Set(),wishWireQueue=[];\nlet wishWireTimer=null;\nfunction acceptedWireWishes(message){\n if(/[@\\d<>]|https?:|www\\.|\\b(address|street|avenue|road|lane|school|phone|password|email|zip|secret|hurt|kill|die|died|my name|i live|my mom|my dad)\\b/i.test(message))return [];\n const results=[];\n for(const part of message.split(/[.!?\\n;]+/)){\n  const match=part.trim().match(/^(?:remember (?:this |my )?wish\\s*:\\s*|(?:for Christmas[,\\s]+)?I (?:really )?(?:want|wish for|would love|would like|hope to get)\\s+|I['’]d (?:really )?(?:like|love)\\s+|my (?:top |Christmas )?wish is\\s+)(.+)$/i);\n  if(!match)continue;\n  const value=match[1].replace(/\\s+for Christmas$/i,'').replace(/\\s+/g,' ').trim();\n  if(value.length<3||value.length>80||!/^[\\p{L}][\\p{L}\\p{M}\\s’'&,()-]*$/u.test(value)||/^(?:to |you |my |nothing\\b)|\\b(?:because|please tell|but)\\b/i.test(value))continue;\n  results.push(value);\n }\n return results;\n}\nfunction showNextWireWish(){\n const spot=$('private-wire-entry');\n if(!wishWireQueue.length){spot.textContent='';wishWireTimer=null;return;}\n spot.textContent='Your wish: '+wishWireQueue.shift();\n wishWireTimer=setTimeout(showNextWireWish,8500);\n}\nfunction addWireWishes(message){\n for(const value of acceptedWireWishes(message)){\n  const key=value.toLowerCase().replace(/^(?:a |an |some |the )/,'');\n  if(wishWireSeen.has(key))continue;\n  wishWireSeen.add(key);\n  wishWireQueue.push(value);\n }\n if(wishWireTimer===null&&wishWireQueue.length)showNextWireWish();\n}"
+WISH_WIRE_JS="\nconst wishWireSeen=new Set(),wishWireQueue=[];\nlet wishWireTimer=null;\nfunction acceptedWireWishes(message){\n if(/[@\\d<>]|https?:|www\\.|\\b(address|street|avenue|road|lane|school|phone|password|email|zip|secret|hurt|kill|die|died|my name|i live|my mom|my dad)\\b/i.test(message))return [];\n const results=[];\n for(const part of message.split(/[.!?\\n;]+/)){\n  const match=part.trim().match(/^(?:remember (?:this |my )?wish\\s*:\\s*|(?:for Christmas[,\\s]+)?I (?:really )?(?:want|wish for|would love|would like|hope to get)\\s+|I['’]d (?:really )?(?:like|love)\\s+|my (?:top |Christmas )?wish is\\s+)(.+)$/i);\n  if(!match)continue;\n  const value=match[1].replace(/\\s+for Christmas$/i,'').replace(/\\s+/g,' ').trim();\n  if(value.length<3||value.length>80||!/^[\\p{L}][\\p{L}\\p{M}\\s’'&,()-]*$/u.test(value)||/^(?:to |you |my |nothing\\b)|\\b(?:because|please tell|but)\\b/i.test(value))continue;\n  results.push(value);\n }\n return results;\n}\nfunction showNextWireWish(){\n const spot=$('private-wire-entry');\n if(!wishWireQueue.length){spot.textContent='';wishWireTimer=null;return;}\n spot.textContent=wishWireName+': '+wishWireQueue.shift();\n wishWireTimer=setTimeout(showNextWireWish,8500);\n}\nfunction addWireWishes(message){\n for(const value of acceptedWireWishes(message)){\n  const key=value.toLowerCase().replace(/^(?:a |an |some |the )/,'');\n  if(wishWireSeen.has(key))continue;\n  wishWireSeen.add(key);\n  wishWireQueue.push(value);\n }\n if(wishWireTimer===null&&wishWireQueue.length)showNextWireWish();\n}"
 
-def add_private_wish_wire(page):
+def normalize_wish_name(name):
+    if name is None:
+        return "Your wish"
+    name=name.strip()
+    if not 1<=len(name)<=24 or not name[0].isalpha() or not name[-1].isalpha() or not all(
+            c.isalpha() or c in "-'’" for c in name):
+        raise ValueError("Use one short first name or nickname, without a surname or initials.")
+    return name
+
+
+def add_private_wish_wire(page,wish_name):
     page=gate.replace_one(page, '<button type="button" id="pause-ticker"', '<span id="private-wire-entry" role="status" aria-atomic="true" style="max-width:100%;overflow-wrap:anywhere;font-weight:bold"></span><button type="button" id="pause-ticker"')
     page=gate.replace_one(page, "</head>", "<style>#private-wire-entry:empty{display:none}@media(max-width:650px){.ticker:has(#private-wire-entry:not(:empty)){flex-wrap:wrap}#private-wire-entry{order:3;flex-basis:100%;text-align:center}}</style></head>")
-    page=gate.replace_one(page, "turn(0);drawDraft();drawRooms();", WISH_WIRE_JS+"\nturn(0);drawDraft();drawRooms();")
+    page=gate.replace_one(page, "turn(0);drawDraft();drawRooms();", "const wishWireName="+json.dumps(wish_name)+";\n"+WISH_WIRE_JS+"\nturn(0);drawDraft();drawRooms();")
     return gate.replace_one(page, "   const parts=pipBubbles(payload.reply);", "   if(current===generation&&!controller.signal.aborted)addWireWishes(message);\n   const parts=pipBubbles(payload.reply);")
 
-def make_server(host,port,path,context="",local_name=None):
+def make_server(host,port,path,context="",local_name=None,*,wish_name=None):
+    wish_name=normalize_wish_name(wish_name)
     if local_name and ("." not in local_name or not all(re.fullmatch(r"[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?",label) for label in local_name.lower().split("."))):
         raise ValueError("Choose a local DNS name such as north.pole.")
     original=(pip.HERE/"workshop.html").read_text(encoding="utf-8")
@@ -118,11 +129,20 @@ def make_server(host,port,path,context="",local_name=None):
             isinstance(stored.get("expires"),int)) else {}
     except (OSError,ValueError):
         s.remembered_device={}
-    s.tablet_page=add_private_wish_wire(page)
+    s.tablet_page=add_private_wish_wire(page,wish_name)
     gate.issue(s)
     return s
 
 def self_test():
+    assert normalize_wish_name(None)=="Your wish"
+    assert normalize_wish_name(" Luna ")=="Luna"
+    for invalid in ("", "First Last", "</script>", "Alex9"):
+        try:
+            normalize_wish_name(invalid)
+        except ValueError:
+            pass
+        else:
+            raise AssertionError("Invalid wish name was accepted.")
     lan.NEIGHBORHOOD=ipaddress.ip_network("127.0.0.1/32")
     original=elf.ask_elf
     seen=[]
@@ -134,7 +154,7 @@ def self_test():
         with tempfile.TemporaryDirectory() as d:
             path=Path(d)/"general.json"
             def session(fn):
-                with make_server("127.0.0.1",0,path,"Fictional profile marker: Juniperbutton") as s:
+                with make_server("127.0.0.1",0,path,"Fictional profile marker: Juniperbutton",wish_name="Testnickname") as s:
                     t=Thread(target=s.serve_forever,daemon=True);t.start()
                     def req(method,url,payload=None,*,cookie="",form=False,origin=None):
                         headers={"Origin":origin or "http://"+s.host,"Cookie":cookie,
@@ -163,14 +183,14 @@ def self_test():
             def initial(req,login):
                 _,_,page=req("GET","/")
                 assert b'id="desk-code"' in page and b'id="review-wishes"' not in page and b"Juniperbutton" not in page
-                assert b"private-wire-entry" not in page and b"addWireWishes" not in page and b"Milo R." in page
+                assert b"private-wire-entry" not in page and b"addWireWishes" not in page and b"Milo R." in page and b"Testnickname" not in page
                 assert req("POST","/chat",chat("Hi"))[0]==403
                 assert req("POST","/wish-highlights",wishes("a toy train"))[0]==403
                 cookie,used=login()
                 assert req("POST","/login",used,form=True)[0]==401
                 _,_,page=req("GET","/",cookie=cookie)
                 assert b'id="review-wishes"' in page and b'id="pip-conversation"' in page and b"Juniperbutton" not in page
-                assert b"private-wire-entry" in page and b"addWireWishes(message)" in page
+                assert b"private-wire-entry" in page and b"addWireWishes(message)" in page and b'const wishWireName="Testnickname"' in page
                 assert req("POST","/intro",chat("I want a toy train"),cookie=cookie)[0]==200
                 assert "Juniperbutton" in seen[-1]
                 assert not path.exists()
@@ -221,7 +241,12 @@ if __name__=="__main__":
     choices.add_argument("--clear",action="store_true")
     parser.add_argument("--local-name",help="Exact local DNS alias configured on your home network.")
     parser.add_argument("--port",type=int,choices=(80,8768),default=8768)
+    parser.add_argument("--wish-name",help="Optional first name or nickname shown only on the signed-in Wish Wire.")
     args=parser.parse_args()
+    try:
+        normalize_wish_name(args.wish_name)
+    except ValueError as error:
+        parser.error(str(error))
     if args.test:
         self_test()
     elif args.show:
@@ -231,7 +256,7 @@ if __name__=="__main__":
         print("Revision one saved highlights cleared.")
     else:
         context=json.loads(pip.PROFILE.read_text(encoding="utf-8-sig"))["context"] if pip.PROFILE.exists() else ""
-        with make_server(lan.HOST,args.port,NOTES,context,args.local_name) as site:
+        with make_server(lan.HOST,args.port,NOTES,context,args.local_name,wish_name=args.wish_name) as site:
             address=args.local_name or lan.HOST
             suffix="" if args.port==80 else f":{args.port}"
             print(f"North Pole revision one ready at http://{address}{suffix}/",flush=True)

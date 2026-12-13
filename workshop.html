@@ -117,11 +117,11 @@ nav{padding-top:7px;padding-bottom:10px}.ticker{border-inline:none;padding-inlin
 .clock-digits span{min-width:52px}.clock-digits b{font:750 1.34rem system-ui;font-variant-numeric:tabular-nums}
 @media(max-width:440px){.christmas-clock{gap:6px 14px;padding:8px}.clock-digits span{min-width:41px}.clock-digits b{font-size:1.13rem}}
 
-#pip-typing{align-self:flex-start;min-width:88px}
+#pip-typing{align-self:flex-start;display:flex;align-items:center;gap:7px;min-width:0}
 #pip-typing[hidden]{display:none}
-.pip-bulbs{display:flex;gap:8px;align-items:center;padding-top:7px;margin-top:4px;border-top:1px solid #d7ba7b}
-.pip-bulbs i{--bulb:#ff777d;position:relative;width:9px;height:13px;border-radius:42% 42% 65% 65%;background:var(--bulb);color:var(--bulb);box-shadow:0 0 8px currentColor;animation:pip-bulb 1.5s ease-in-out infinite}
-.pip-bulbs i::before{content:"";position:absolute;left:2px;top:-5px;width:5px;height:4px;border-radius:1px;background:#dbbf87}
+#pip-typing .who{display:inline}
+.pip-bulbs{display:inline-flex;gap:4px;align-items:center}
+.pip-bulbs i{--bulb:#ff9a9e;display:block;width:6px;height:6px;border-radius:50%;background:var(--bulb);animation:pip-bulb 1.5s ease-in-out infinite}
 .pip-bulbs i:nth-child(2){--bulb:#ffcf69;animation-delay:.3s}
 .pip-bulbs i:nth-child(3){--bulb:#84efad;animation-delay:.6s}
 @keyframes pip-bulb{0%,100%{opacity:.48}25%{opacity:1}57%{opacity:.48}}

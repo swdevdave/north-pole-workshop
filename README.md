@@ -31,11 +31,23 @@ the one-time wish highlight. No real visitor data is used in these images.
    can return without a fresh code for up to 30 days, unless you select
    **Forget this tablet** or clear the browser's site data.
 
+## Personalize the Wish Wire (optional)
+
+A grown-up can start the demo with a first name or, preferably, a nickname:
+
+    python -B pip_revision_one.py --wish-name "Snowdrop"
+
+On Windows, **py -B** works too. Send a wish such as "I want a telescope."
+The temporary entry will say **Snowdrop: a telescope** in the paired browser
+only. Without the option, it says **Your wish**. The demo never asks the
+child for a name, writes the nickname into wish memory, or puts it on the
+shared fictional ticker. Don't commit a real name or launch command into Git.
+
 ## How it works
 
 | Layer | What it does |
 | --- | --- |
-| HTML, CSS, and JavaScript | Renders the workshop, countdown, animated Christmas-bulb typing bubble, and wish highlights. Joining the desk doesn't wipe or automatically send an unfinished draft. |
+| HTML, CSS, and JavaScript | Renders the workshop, countdown, animated inline typing lights, and wish highlights. Joining the desk doesn't wipe or automatically send an unfinished draft. |
 | Python HTTP server | Serves the site, checks the pairing code, and builds each model request from the current question, recent turns, and relevant notes. |
 | LM Studio | Runs the chat model locally. No cloud API is required. |
 | Local JSON | Stores approved highlights in a local JSON file outside the repo and loads them back in later chats. |
