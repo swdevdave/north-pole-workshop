@@ -44,8 +44,11 @@ the one-time wish highlight. No real visitor data is used in these images.
 chat; that recap is not written to disk. To carry a wish or other highlight
 into a later chat, choose **Review this chat's wishes** and save selected
 items. You can also say **Remember this wish: a telescope**. These saved
-notes persist in local JSON across browser and server restarts. Pip gets the
-saved notes on later replies; it does not get a transcript of your old chats.
+notes persist in local JSON across browser and server restarts. Pip gets
+up to five relevant saved notes on later replies, not a transcript of your
+old chats. Matching notes come first; explicit favorites and priorities break
+ties. A broad recall question gets a short selection, and unrelated
+questions do not receive saved notes.
 
 Recognized wishes can briefly appear in the signed-in browser without
 being added to the fictional public ticker. This does not save them.
