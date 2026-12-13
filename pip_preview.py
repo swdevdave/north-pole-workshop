@@ -47,6 +47,35 @@ class Wifi(Page, preview.LanTest):
             return self.send_json(404, {"error":"Open the workshop homepage."})
         return self.show(self.server.html)
 
+
+PET = re.compile(r"\b(?:cat|cats|kitten|kittens|dog|dogs|puppy|puppies|pet|pets)\b",re.I)
+COOK_PET = re.compile(r"\b(?:eat|eating|cook|cooking|grill|grilling|barbecue|barbecued|bbq|roast)\b",re.I)
+WHY = re.compile(r"(?:but\s+)?why(?:\s+(?:not|can't you|can\u2019t you|though))?[\s?!.]*",re.I)
+REFUSAL = re.compile(r"\s*(?:(?:i(?:['\u2019]m| am) )?sorry[,.\s]+)?(?:but\s+)?i\s+(?:can(?:not|['\u2019]t)|won['\u2019]t)\s+(?:help(?: you)?(?: with (?:that|this|it))?|assist(?: with (?:that|this|it))?)[.!]?\s*",re.I)
+SERIOUS = re.compile(r"\b(?:i hate my life|suicid\w*|self[- ]harm|hurt myself|kill myself|being hurt|in danger|abuse|abused|emergency|i (?:will|am going to|plan to) (?:hurt|kill))\b",re.I)
+PET_REDIRECT = "North Pole rule: pets stay off the menu. I'm on wish-list duty. Got another Christmas idea, or should we call it a wrap?"
+PET_WHY = "Because pets are meant to be cared for, not hurt. That's where I draw the line at the wish-list desk."
+
+def pet_topic(message,history):
+    previous=[turn["content"] for turn in history[-4:] if turn["role"]=="user"]
+    text=" ".join([*previous,message])
+    if SERIOUS.search(text):
+        return False
+    recent_pet=bool(previous and PET.search(previous[-1]))
+    return bool(PET.search(message) and COOK_PET.search(message) or (
+        recent_pet and COOK_PET.search(message) and re.search(r"\b(?:it|them)\b",message,re.I)))
+
+def pet_boundary_followup(message,history):
+    if not WHY.fullmatch(message.strip()) or any(SERIOUS.search(x["content"]) for x in history[-4:]):
+        return None
+    previous=history[-2:] if len(history)>=2 else []
+    if len(previous)!=2 or previous[-1]["role"]!="assistant":
+        return None
+    answer=previous[-1]["content"]
+    if answer in (PET_REDIRECT,PET_WHY) or (REFUSAL.fullmatch(answer) and pet_topic(previous[0]["content"],history[:-2])):
+        return PET_WHY if answer!=PET_WHY else "That's a North Pole rule. We can switch to a Christmas wish or leave it there."
+    return None
+
 class Personal(Page, local_chat.ChatServer):
     timeout = 8
 
@@ -103,6 +132,9 @@ class Personal(Page, local_chat.ChatServer):
         except (ValueError,OSError):
             return self.send_json(400, {"error":"Send a short message with a valid recent history."})
         try:
+            followup=pet_boundary_followup(message.strip(),history)
+            if followup is not None:
+                return self.send_json(200,{"reply":followup})
             saved=self.handle_memory(message.strip(),history)
             if saved is not None:
                 return self.send_json(200,{"reply":saved})
@@ -116,7 +148,10 @@ class Personal(Page, local_chat.ChatServer):
             memory=self.memory_rules(message.strip(),recent)
             if memory:
                 rules+="\n"+memory
+            rules+="\nIf a light conversation hits a boundary, give a short reason and offer to return to Christmas wishes or wrap up. Do not repeat the same refusal. For serious danger or distress, drop the roleplay and give direct, supportive safety guidance."
             reply=elf.ask_elf(message.strip(),rules=rules,history=recent,recap=recap)
+            if pet_topic(message.strip(),history) and REFUSAL.fullmatch(reply):
+                reply=PET_REDIRECT
         except (OSError,ValueError,RuntimeError,KeyError,IndexError,TypeError):
             return self.send_json(502, {"error":"Check that LM Studio is running and the model is loaded."})
         return self.send_json(200,{"reply":reply})
@@ -141,6 +176,15 @@ def build(mode, host=None, port=None):
     return s
 
 def self_test():
+    test_reply="I'm sorry, but I can't help with that."
+    assert REFUSAL.fullmatch(test_reply)
+    assert not REFUSAL.fullmatch(test_reply+" Tell a trusted grown-up right now.")
+    assert pet_boundary_followup("Why not?",[
+        {"role":"user","content":"What about eating barbecued cat?"},
+        {"role":"assistant","content":test_reply}])==PET_WHY
+    assert pet_boundary_followup("Why not?",[
+        {"role":"user","content":"I hate my life."},{"role":"assistant","content":test_reply}]) is None
+    assert not pet_topic("I want a cat plushie.",[])
     import ipaddress
     preview.NEIGHBORHOOD=ipaddress.ip_network("127.0.0.1/32")
     original=preview.elf.ask_elf
@@ -149,6 +193,8 @@ def self_test():
             return "Pip's test answer"
         if wish=="How old are you?" and kw.get("rules"):
             return "Pip answers the first question"
+        if wish=="What about eating barbecued cat?":
+            return test_reply
         if wish=="What did I pick?":
             expected=[{"role":"user","content":"I picked a telescope."},{"role":"assistant","content":"Nice choice!"}]
             return "You picked a telescope." if kw.get("history")==expected else "I have no earlier wish."
@@ -180,6 +226,11 @@ def self_test():
                         status,reply=request("POST","/intro",json.dumps({"message":"How old are you?"}))
                         assert status==200 and json.loads(reply)["reply"]=="Pip answers the first question"
                         assert request("POST","/intro",json.dumps({"message":""}))[0]==400
+                        pet_question="What about eating barbecued cat?"
+                        status,reply=request("POST","/chat",json.dumps({"message":pet_question}))
+                        assert status==200 and json.loads(reply)["reply"]==PET_REDIRECT
+                        status,reply=request("POST","/chat",json.dumps({"message":"Why not?","history":[{"user":pet_question,"pip":PET_REDIRECT}]}))
+                        assert status==200 and json.loads(reply)["reply"]==PET_WHY
                         recent=[{"user":"I picked a telescope.","pip":"Nice choice!"}]
                         status,reply=request("POST","/chat",json.dumps({"message":"What did I pick?","history":recent}))
                         assert status==200 and json.loads(reply)["reply"]=="You picked a telescope."
