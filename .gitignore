@@ -1,0 +1,15 @@
+__pycache__/
+*.py[cod]
+*.bak*
+*.backup*
+*.pending-*
+*.tmp
+.env
+.env.*
+*.log
+pip_profile.json
+remembered_tablet.json
+general.json
+pip_wish_test.json
+NorthPolePrivate/
+NorthPoleWorkshopDemo/
