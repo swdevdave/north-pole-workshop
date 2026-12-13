@@ -19,3 +19,9 @@ No Python packages are required. Run **python -B pip_revision_one.py --test** to
 - The default bind is localhost. Optional trusted-LAN use requires explicit NORTH_POLE_HOST and NORTH_POLE_NETWORK environment variables with a private IPv4 address and its subnet. Keep this HTTP demo off the public internet: it is not an encrypted or production authentication system. Do not submit identifying details or sensitive information.
 
 The fictional examples are not real visitor records. Dandy's World and Roblox are referenced in an unofficial fan context; the reference file lists its sources.
+
+## License
+
+[Personal and household use only](LICENSE). No commercial use, public
+hosting, or redistribution beyond the permissions stated in the license.
+This is source-available, not open-source software.
