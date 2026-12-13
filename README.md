@@ -1,24 +1,67 @@
 # North Pole Workshop
 
-A local holiday chat demo featuring Pip, a fictional elf. The workshop runs in a browser, with a small Python HTTP server and a model served by LM Studio. It sends chat requests to the local model, not a cloud API.
+North Pole Workshop is a local AI Christmas experience. Browse the Toy Shelf
+and Elf Gazette, then ring the bell at Pip's Desk to talk about your wish list.
+Pip is a fictional elf powered by a model running on your own computer.
 
-## Run the demo
+## Screenshots
 
-1. Install Python 3.10+ and open this folder in your terminal.
-2. Load a chat model in LM Studio and start its local API on 127.0.0.1:1234. Keep LM Studio bound to localhost.
-3. Run: **python -B pip_revision_one.py** (on Windows, **py -B** also works).
-4. Open http://127.0.0.1:8768/ and use the one-time code printed in the terminal to visit Pip's Desk.
+**Workshop entrance.** The Christmas countdown uses the visitor's local time,
+and the Wish Wire cycles through 30 fictional entries.
 
-No Python packages are required. Run **python -B pip_revision_one.py --test** to check one-time pairing, returning sign-in, revocation, and memory with a mock model and temporary data.
+![Workshop entrance with a Christmas countdown, scrolling Wish Wire, and Connect with an Elf button](docs/workshop-home.png)
 
-## Design
+**Pip's Desk.** A staged telescope conversation shows short reply bubbles and
+the one-time wish highlight. No real visitor data is used in these images.
 
-- The home page is browsable before sign-in. The desk uses one-time pairing and a remembered browser.
-- Recent conversation and a running recap are session-only. Explicitly selected memories can be kept in local JSON outside the repository. The game reference is separate from editable notes; the local model can still get a fact wrong.
-- Fictional wishes scroll in the public storybook ticker. A new recognized wish briefly appears in the signed-in browser without writing to disk.
-- The default bind is localhost. Optional trusted-LAN use requires explicit NORTH_POLE_HOST and NORTH_POLE_NETWORK environment variables with a private IPv4 address and its subnet. Keep this HTTP demo off the public internet: it is not an encrypted or production authentication system. Do not submit identifying details or sensitive information.
+![Pip's Desk showing a fictional telescope wish and two reply bubbles](docs/pips-desk.png)
 
-The fictional examples are not real visitor records. Dandy's World and Roblox are referenced in an unofficial fan context; the reference file lists its sources.
+## Run it locally
+
+1. Install Python 3.10+ and open this folder in a terminal.
+2. Load a chat model in LM Studio and start its local API at
+   127.0.0.1:1234. Keep the model API bound to localhost.
+3. Start the workshop:
+
+       python -B pip_revision_one.py
+
+   On Windows, you can also use **py -B pip_revision_one.py**.
+4. Visit <http://127.0.0.1:8768/>. The home page is open to browse. Use the
+   one-time code in the terminal when you open Pip's Desk. The same browser
+   can return without a fresh code for up to 30 days, unless you select
+   **Forget this tablet** or clear the browser's site data.
+
+## How it works
+
+| Layer | What it does |
+| --- | --- |
+| HTML, CSS, and JavaScript | Renders the workshop, countdown, typing dots, and wish highlights. Joining the desk doesn't wipe or automatically send an unfinished draft. |
+| Python HTTP server | Serves the site, checks the pairing code, and builds each model request from the current question, recent turns, and relevant notes. |
+| LM Studio | Runs the chat model locally. No cloud API is required. |
+| Local JSON | Stores only selected highlights outside the repo. The game reference is separate from editable wish notes. |
+
+The chat recap lives only for the current session. Reviewed highlights are
+optional, not a transcript. Recognized wishes can briefly appear in the
+signed-in browser without being added to the fictional public ticker.
+The Dandy's World reference gives Pip facts to work from, but the model can
+still get details wrong. This is an unofficial fan reference; sources are
+listed in the reference file.
+
+## Verify the demo
+
+    python -B pip_revision_one.py --test
+
+The self-test uses a mock model and temporary data. It checks one-time-code
+reuse, sign-in persistence across restart, revocation, and saving notes to the
+correct file. No Python packages are required.
+
+## Network and privacy
+
+The app binds to localhost by default. Bringing it onto a trusted home LAN
+requires explicit **NORTH_POLE_HOST** and **NORTH_POLE_NETWORK** settings with
+a private IPv4 address and its subnet. This is an HTTP demo, not a production
+authentication setup. Keep it off the public internet and keep sensitive
+information out of the chat.
 
 ## License
 
