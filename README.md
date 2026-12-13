@@ -38,22 +38,27 @@ the one-time wish highlight. No real visitor data is used in these images.
 | HTML, CSS, and JavaScript | Renders the workshop, countdown, typing dots, and wish highlights. Joining the desk doesn't wipe or automatically send an unfinished draft. |
 | Python HTTP server | Serves the site, checks the pairing code, and builds each model request from the current question, recent turns, and relevant notes. |
 | LM Studio | Runs the chat model locally. No cloud API is required. |
-| Local JSON | Stores only selected highlights outside the repo. The game reference is separate from editable wish notes. |
+| Local JSON | Stores approved highlights in a local JSON file outside the repo and loads them back in later chats. |
 
-The chat recap lives only for the current session. Reviewed highlights are
-optional, not a transcript. Recognized wishes can briefly appear in the
-signed-in browser without being added to the fictional public ticker.
-The Dandy's World reference gives Pip facts to work from, but the model can
-still get details wrong. This is an unofficial fan reference; sources are
-listed in the reference file.
+**Memory works in two layers.** Pip keeps a running recap for the current
+chat; that recap is not written to disk. To carry a wish or other highlight
+into a later chat, choose **Review this chat's wishes** and save selected
+items. You can also say **Remember this wish: a telescope**. These saved
+notes persist in local JSON across browser and server restarts. Pip gets the
+saved notes on later replies; it does not get a transcript of your old chats.
+
+Recognized wishes can briefly appear in the signed-in browser without
+being added to the fictional public ticker. This does not save them.
+
+To inspect saved notes, run **python -B pip_revision_one.py --show**.
+To delete those notes, run **python -B pip_revision_one.py --clear**.
 
 ## Verify the demo
 
     python -B pip_revision_one.py --test
 
 The self-test uses a mock model and temporary data. It checks one-time-code
-reuse, sign-in persistence across restart, revocation, and saving notes to the
-correct file. No Python packages are required.
+reuse, sign-in persistence across restart, revocation, and loading saved notes after restart, and clearing notes. No Python packages are required.
 
 ## Network and privacy
 

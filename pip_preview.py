@@ -113,10 +113,6 @@ class Personal(Page, local_chat.ChatServer):
                 rules+="\nThe visitor has already met Pip. Don't introduce yourself again; answer what they said."
             rules+="\nWrite one to three short chat bubbles, 1-2 short sentences each, separated by a blank line. On the first reply, a short one-line hello can be its own bubble. Avoid long paragraphs. Keep safety advice clear and complete."
             recent,recap=pick_context(history)
-            from pip_dandy_lore import lore_context
-            game_reference=lore_context(message.strip(),recent)
-            if game_reference:
-                rules+="\n\n"+game_reference
             memory=self.memory_rules(message.strip(),recent)
             if memory:
                 rules+="\n"+memory
@@ -136,7 +132,7 @@ def build(mode, host=None, port=None):
     else:
         if host not in (None,"127.0.0.1"):
             raise ValueError("Personal preview is restricted to this PC.")
-        personal=json.loads(PROFILE.read_text(encoding="utf-8-sig"))
+        personal=json.loads(PROFILE.read_text(encoding="utf-8-sig")) if PROFILE.exists() else {"welcome":DEMO_HELLO,"context":""}
         page=replace_welcome(page,personal["welcome"])
         elf.ELF_RULES=RULES+"\n\n"+personal["context"]
         s=ExclusiveServer(("127.0.0.1",8769 if port is None else port),Personal)
@@ -179,7 +175,7 @@ def self_test():
                         assert request("POST","/chat",json.dumps({"message":"not the pretend wish"}))[0]==400
                         assert request("POST","/chat",json.dumps({"message":preview.DEMO}))[0]==200
                     else:
-                        assert b"Dandy" not in body and "Dandy" in elf.ELF_RULES and "T-shirts" in elf.ELF_RULES and s.server_address[0]=="127.0.0.1"
+                        assert s.server_address[0]=="127.0.0.1"
                         assert b'id="pip-conversation"' in body and b'opening-question' not in body and b'data-portrait="0" width="120"' in body
                         status,reply=request("POST","/intro",json.dumps({"message":"How old are you?"}))
                         assert status==200 and json.loads(reply)["reply"]=="Pip answers the first question"

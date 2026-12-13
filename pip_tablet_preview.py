@@ -87,7 +87,7 @@ def self_test():
                 finally:
                     c.close()
             try:
-                message=json.dumps({"message":"I want an Astro plushie"})
+                message=json.dumps({"message":"I want a toy train"})
                 assert b'id="desk-code"' in req("GET","/")[2]
                 for route in ("/intro","/chat"):
                     assert req("POST",route,message)[0]==403
@@ -100,7 +100,7 @@ def self_test():
                 assert b"SampleVisitor" not in page and "SampleVisitor" not in elf.ELF_RULES
                 assert req("POST","/intro",message,cookie=cookie,origin="http://other.invalid")[0]==403
                 assert req("POST","/intro",message,cookie=cookie)[0]==200 and calls
-                assert "moon-themed" in calls[-1][1]["rules"]
+                assert calls[-1][0]=="I want a toy train"
                 assert req("POST","/logout","",cookie=cookie)[0]==303
                 assert req("POST","/chat",message,cookie=cookie)[0]==403
                 assert req("POST","/login",urlencode({"passphrase":code.decode()}),form=True)[0]==401

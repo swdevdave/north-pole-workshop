@@ -19,7 +19,6 @@ import lan_preview as lan
 import pip_preview as pip
 import pip_tablet_preview as tablet
 import pip_memory_preview as mem
-import pip_dandy_memory as dandy
 import workshop_desk_gate as gate
 from wifi_signin_test import ExclusiveServer
 
@@ -166,20 +165,20 @@ def self_test():
                 assert b'id="desk-code"' in page and b'id="review-wishes"' not in page and b"Juniperbutton" not in page
                 assert b"private-wire-entry" not in page and b"addWireWishes" not in page and b"Milo R." in page
                 assert req("POST","/chat",chat("Hi"))[0]==403
-                assert req("POST","/wish-highlights",wishes("an Astro plushie"))[0]==403
+                assert req("POST","/wish-highlights",wishes("a toy train"))[0]==403
                 cookie,used=login()
                 assert req("POST","/login",used,form=True)[0]==401
                 _,_,page=req("GET","/",cookie=cookie)
                 assert b'id="review-wishes"' in page and b'id="pip-conversation"' in page and b"Juniperbutton" not in page
                 assert b"private-wire-entry" in page and b"addWireWishes(message)" in page
-                assert req("POST","/intro",chat("I want an Astro plushie"),cookie=cookie)[0]==200
-                assert "Juniperbutton" in seen[-1] and "moon-themed" in seen[-1]
-                assert not path.exists() and not dandy.path_for(path).exists()
+                assert req("POST","/intro",chat("I want a toy train"),cookie=cookie)[0]==200
+                assert "Juniperbutton" in seen[-1]
+                assert not path.exists()
                 assert req("POST","/wish-highlights",wishes("22 Fake Street"),cookie=cookie)[0]==400
                 assert req("POST","/wish-highlights",wishes("a telescope"),cookie=cookie,origin="http://other.invalid")[0]==403
-                assert req("POST","/wish-highlights",wishes("Favorite Toon is Vee","a telescope"),cookie=cookie)[0]==200
-                assert req("POST","/chat",chat("Remember top Dandy's World plushie: a Vee plushie"),cookie=cookie)[0]==200
-                assert mem.read_notes(path)==["a telescope"] and dandy.read(dandy.path_for(path))["favorite_toon"]=="Vee"
+                assert req("POST","/wish-highlights",wishes("a telescope"),cookie=cookie)[0]==200
+                assert req("POST","/chat",chat("Remember this wish: a dragon puzzle"),cookie=cookie)[0]==200
+                assert mem.read_notes(path)==["a dragon puzzle","a telescope"]
                 assert req("POST","/logout","",cookie=cookie)[0]==303
                 assert req("POST","/wish-highlights",wishes("a new gift"),cookie=cookie)[0]==403
             returned_cookie=[]
@@ -188,10 +187,8 @@ def self_test():
                 returned_cookie.append(cookie)
                 device=path.parent/"remembered_tablet.json"
                 assert cookie.split("=",1)[1] not in device.read_text(encoding="utf-8")
-                assert "Vee" in json.loads(req("POST","/chat",chat("Who is my favorite Toon?"),cookie=cookie)[2])["reply"]
-                assert "Vee plushie" in json.loads(req("POST","/chat",chat("What is my top Dandy's World plushie?"),cookie=cookie)[2])["reply"]
-                assert req("POST","/chat",chat("What was my other Christmas wish?"),cookie=cookie)[0]==200
-                assert "telescope" in seen[-1] and "Vee plushie" not in seen[-1]
+                assert req("POST","/chat",chat("What Christmas wishes did I save?"),cookie=cookie)[0]==200
+                assert "a telescope" in seen[-1] and "a dragon puzzle" in seen[-1]
             session(initial)
             session(reopened)
             def remembers(req,login):
@@ -199,22 +196,22 @@ def self_test():
                 _,_,page=req("GET","/",cookie=cookie)
                 assert b'id="review-wishes"' in page
                 assert b'function startWait()' in page
-                assert req("POST","/chat",chat("Who is my favorite Toon?"),cookie=cookie)[0]==200
+                assert req("POST","/chat",chat("What Christmas wishes did I save?"),cookie=cookie)[0]==200
                 assert req("POST","/logout","",cookie=cookie)[0]==303
             session(remembers)
             def revoked(req,login):
                 cookie=returned_cookie[0]
-                assert req("POST","/chat",chat("Who is my favorite Toon?"),cookie=cookie)[0]==403
+                assert req("POST","/chat",chat("What Christmas wishes did I save?"),cookie=cookie)[0]==403
             session(revoked)
             mem.write_notes(path,[])
-            mem.write_notes(dandy.path_for(path),{})
             def cleared(req,login):
                 cookie,_=login()
-                assert "Vee" not in json.loads(req("POST","/chat",chat("Who is my favorite Toon?"),cookie=cookie)[2])["reply"]
+                assert req("POST","/chat",chat("What Christmas wishes did I save?"),cookie=cookie)[0]==200
+                assert "a telescope" not in seen[-1] and "a dragon puzzle" not in seen[-1]
             session(cleared)
     finally:
         elf.ask_elf=original
-    print("PASS: one-time code, 30-day remembered device, new login, restart reuse, revocation, protected saves and split notes.")
+    print("PASS: one-time code, 30-day remembered device, new login, restart reuse, revocation, protected saves and JSON recall across restarts.")
 
 if __name__=="__main__":
     parser=argparse.ArgumentParser(description=__doc__)
@@ -228,10 +225,9 @@ if __name__=="__main__":
     if args.test:
         self_test()
     elif args.show:
-        print(json.dumps({"general":mem.read_notes(NOTES),"dandys_world":dandy.read(dandy.path_for(NOTES))},indent=2,ensure_ascii=False))
+        print(json.dumps(mem.read_notes(NOTES),indent=2,ensure_ascii=False))
     elif args.clear:
         mem.write_notes(NOTES,[])
-        mem.write_notes(dandy.path_for(NOTES),{})
         print("Revision one saved highlights cleared.")
     else:
         context=json.loads(pip.PROFILE.read_text(encoding="utf-8-sig"))["context"] if pip.PROFILE.exists() else ""
